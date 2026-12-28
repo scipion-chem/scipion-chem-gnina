@@ -53,3 +53,4 @@ _bibtexStr = """
   doi     = {10.1186/s13321-025-00973-x},
 }
 """
+__doc__ = _bibtexStr

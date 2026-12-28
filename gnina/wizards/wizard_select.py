@@ -33,8 +33,8 @@ from pyworkflow.object import String
 from pwem.wizards import VariableWizard
 from pwem.convert import AtomicStructHandler
 from pwchem.utils import parseAtomStruct
-from pwchem.wizards import (SelectChainWizardQT, SelectResidueWizardQT,
-                            SelectAtomWizardQT)
+from pwchem.wizards import (SelectChainWizardQT, SelectAtomWizardQT,
+                            SelectSpecificResiduesWizardQT)
 from gnina.protocols import ProtGninaDocking, ProtGninaCovalentDocking
 from gnina.constants import COVALENT_WARHEAD_EXAMPLES
 
@@ -43,54 +43,6 @@ SelectChainWizardQT().addTarget(protocol=ProtGninaDocking,
                                 inputs=[{'fromReceptor': ['inputAtomStruct', 'inputStructROIs']}],
                                 outputs=['flexChain'])
 
-
-class SelectSpecificResiduesWizardQT(SelectResidueWizardQT):
-    _targets, _inputs, _outputs = [], {}, {}
-
-    def show(self, form, *params):
-        inputParams, outputParam = self.getInputOutput(form)
-        protocol = form.protocol
-        inputObj = getattr(protocol, inputParams[0]).get()
-
-        # 1. Extract the chain ID from the protocol parameters
-        if len(inputParams) < 2:
-            # Fallback for raw sequence objects that don't have an associated chain
-            chainStr = None
-            chain_id = "A"
-        else:
-            chainStr = getattr(protocol, inputParams[1]).get()
-            try:
-                struct = json.loads(chainStr)
-                chain_id = struct.get("chain", "A").upper().strip()
-            except (TypeError, ValueError, AttributeError):
-                chain_id = "A"
-
-        # 2. Fetch the residues using your existing underlying logic (including PDBQT conversions)
-        finalResiduesList = self.getResidues(form, inputObj, chainStr)
-
-        # 3. Launch the dialog box
-        provider = ListTreeProviderString(finalResiduesList)
-        dlg = dialog.ListDialog(form.root, "Select Specific Residues", provider,
-                                "Hold Ctrl (Windows/Linux) or Cmd (Mac) to select specific, individual residues.")
-
-        # Guard clause in case the user cancels or closes without choosing anything
-        if not dlg.values:
-            return
-
-        # 4. Iterate through ALL selected items rather than slicing just the first and last
-        selected_residues_list = []
-        for item in dlg.values:
-            residue_data = json.loads(item.get())
-            res_number = residue_data['index']
-
-            # Format individual element as chainID:resNumber
-            selected_residues_list.append("{}:{}".format(chain_id, res_number))
-
-        # 5. Join the array into a single comma-separated string
-        formatted_output_string = ",".join(selected_residues_list)
-
-        # 6. Save the final string back into the protocol output variable
-        form.setVar(outputParam[0], formatted_output_string)
 
 SelectSpecificResiduesWizardQT().addTarget(protocol=ProtGninaDocking,
                                   targets=['flexRes'],
